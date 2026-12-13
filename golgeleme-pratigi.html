@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gölgeleme Pratiği</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging practice coach; calm surface, one loud button
+   IDEA: a language-lab booth — model voice in, your voice out, a meter that judges
+   PICTURE: the booth itself: big sentence card + score dial + mic, then a 500-cell progress map
+   COLOUR and TYPE: deep lab blue field, white card, owl-orange accent; Lexend (made for reading)
+   LAYOUT: booth first and full width; map and settings below; stacks on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3f9,#0a1420);--field:light-dark(#123257,#0f2440);--card:light-dark(#fff,#13243a);
+--ink:light-dark(#0e1b2c,#e9f0f8);--mute:light-dark(#5b6b80,#93a4ba);--line:light-dark(#d9e2ec,#24384f);
+--or:#f28b22;--or2:light-dark(#d96f05,#ffa94d);--ok:light-dark(#11865a,#3ccf8e);--mid:light-dark(#b7791f,#f2c14e);--bad:light-dark(#c2372b,#ff7a6b);
+--cell:light-dark(#dfe6ef,#1d3148)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.top{background:var(--field);color:#fff;padding:18px max(5vw,16px) 92px}
+.top .in{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:600;text-wrap:balance}
+.sub{margin:4px 0 0;color:#b9cbe2;font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px}
+.stat b{display:block;font-size:22px;font-weight:600;color:#fff}
+.stat span{font-size:13px;color:#b9cbe2}
+main{max-width:1100px;margin:-72px auto 0;padding:0 max(5vw,16px) 48px}
+.booth{background:var(--card);border-radius:22px;box-shadow:0 18px 50px -20px #0a1a3088;padding:clamp(18px,3vw,34px);display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:24px 32px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mute);font-size:14px}
+.chip{background:light-dark(#fff1e3,#3a2712);color:var(--or2);border-radius:99px;padding:3px 12px;font-weight:500}
+.sent{font-size:clamp(26px,4.2vw,44px);line-height:1.18;font-weight:500;margin:14px 0 8px;text-wrap:balance}
+.sent .w{border-radius:6px;padding:0 2px;transition:background .3s,color .3s}
+.sent .ok{color:var(--ok)}.sent .mid{color:var(--mid);text-decoration:underline wavy}.sent .bad{color:var(--bad);text-decoration:line-through 2px}
+.tr{color:var(--mute);font-size:17px;margin:0}
+.tr.hid{filter:blur(6px);cursor:pointer;user-select:none}
+.heard{margin-top:16px;min-height:52px;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:16px}
+.heard small{display:block;color:var(--mute);font-size:13px}
+.heard i{color:var(--mute)}
+.dialw{display:flex;flex-direction:column;align-items:center;gap:8px}
+.dial{position:relative;width:170px;height:170px}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial .n{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:48px;font-weight:600;line-height:1}
+.dial .n small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:4px}
+#arc{transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1),stroke .4s}
+.verdict{font-weight:500;text-align:center;min-height:48px;font-size:15px}
+.reps{display:flex;gap:6px}.reps i{width:14px;height:14px;border-radius:50%;background:var(--cell)}.reps i.on{background:var(--ok)}
+.ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.b{min-height:48px;border:1px solid var(--line);background:transparent;border-radius:14px;padding:0 18px;display:inline-flex;gap:8px;align-items:center;font-weight:500}
+.b:hover{border-color:var(--or)}
+.b svg{width:20px;height:20px}
+.mic{min-height:64px;padding:0 28px 0 22px;border:0;border-radius:99px;background:var(--or);color:#1b0f02;font-size:18px;font-weight:600;box-shadow:0 8px 20px -8px #f28b22}
+.mic svg{width:26px;height:26px}
+.mic.on{background:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #ff6b5b22}}
+.mic:disabled{opacity:.5;cursor:not-allowed}
+.sp{flex:1}
+.note{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
+.note.warn{color:var(--bad)}
+kbd{font:12px/1 Lexend,sans-serif;border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+.row2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:24px}
+.panel{background:var(--card);border-radius:18px;padding:20px 22px}
+h2{font-size:20px;margin:0 0 4px;font-weight:600}
+.panel p.h{margin:0 0 14px;color:var(--mute);font-size:14px}
+.cat{margin-bottom:10px}
+.cat .l{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.cells{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px;margin-top:3px}
+.c{aspect-ratio:1;border-radius:3px;background:var(--cell);cursor:pointer;border:0;padding:0}
+.c.s1{background:var(--bad)}.c.s2{background:var(--mid)}.c.s3{background:var(--ok)}
+.c.cur{outline:2px solid var(--or);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.f{display:grid;gap:4px;margin-bottom:14px;font-size:14px}
+.f select,.f input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px}
+.f input[type=range]{accent-color:var(--or)}
+.ck{display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px}
+.ck input{width:20px;height:20px;accent-color:var(--or)}
+.steps{margin:0;padding-left:20px;font-size:15px}
+.steps li{margin-bottom:6px}
+.danger{border-color:var(--bad);color:var(--bad)}
+@media(max-width:820px){.row2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.booth{grid-template-columns:minmax(0,1fr)}.dialw{order:-1;flex-direction:row;justify-content:center}.dial{width:120px;height:120px}.dial .n{font-size:34px}.verdict{text-align:left;flex:1}
+.mic{flex:1 1 100%;justify-content:center}.cells{gap:2px}.top{padding-bottom:84px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div><h1>Gölgeleme ile 500 İngilizce cümle</h1><p class="sub">Dinle, aynı ritimle söyle, puanını gör. 50'nin altı tekrar.</p></div>
+ <div class="stats" id="stats"></div>
+</div></header>
+<main>
+<section class="booth" aria-label="Pratik alanı">
+ <div>
+  <div class="meta"><span class="chip" id="cat"></span><span id="pos"></span><span id="best"></span></div>
+  <div class="sent" id="sent" lang="en" aria-live="polite"></div>
+  <p class="tr" id="tr" title="Çeviriyi göstermek için tıkla"></p>
+  <div class="heard" id="heard"><small>Duyulan</small><i>Mikrofona basıp cümleyi söyle.</i></div>
+ </div>
+ <div class="dialw">
+  <div class="dial"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--cell)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div class="n"><div><span id="num">–</span><small>/ 100</small></div></div></div>
+  <div><div class="verdict" id="verdict">Önce dinle, sonra söyle.</div><div class="reps" id="reps"></div></div>
+ </div>
+ <div class="ctrl">
+  <button class="b" id="prev" aria-label="Önceki cümle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="b" id="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>
+  <button class="b" id="slow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Yavaş</button>
+  <button class="mic" id="mic" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micT">Hazırlanıyor…</span></button>
+  <span class="sp"></span>
+  <button class="b" id="next">Sonraki<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
+ </div>
+ <p class="note" id="note">Kısayollar: <kbd>Boşluk</kbd> söyle/durdur · <kbd>L</kbd> dinle · <kbd>S</kbd> yavaş · <kbd>←</kbd> <kbd>→</kbd> cümle değiştir</p>
+</section>
+
+<div class="row2">
+ <section class="panel">
+  <h2>İlerleme haritası</h2>
+  <p class="h">Her kare bir cümle; en iyi puanına göre renklenir. Bir kareye tıklayıp o cümleye geç.</p>
+  <div id="map"></div>
+  <div class="legend"><span><i style="background:var(--cell)"></i>Denenmedi</span><span><i style="background:var(--bad)"></i>0–49</span><span><i style="background:var(--mid)"></i>50–79</span><span><i style="background:var(--ok)"></i>80–100</span></div>
+ </section>
+ <section class="panel">
+  <h2>Ayarlar</h2>
+  <p class="h">Tercihlerin bu tarayıcıda saklanır.</p>
+  <label class="f">Kategori<select id="sCat"></select></label>
+  <label class="f">Sıra<select id="sOrd"><option value="seq">Sırayla</option><option value="rnd">Karışık</option><option value="weak">Sadece zayıflar ve denenmeyenler</option></select></label>
+  <label class="f">Konuşma hızı: <b id="rateV"></b><input type="range" id="sRate" min="0.7" max="1.3" step="0.05"></label>
+  <label class="f">Geçme puanı<input type="number" id="sTh" min="30" max="95" step="5"></label>
+  <label class="f">Her cümlede başarılı tekrar sayısı<select id="sNeed"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+  <label class="f" id="voiceF">Ses<select id="sVoice"><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></label>
+  <label class="f" id="bvoiceF">İngilizce ses (tarayıcı)<select id="sBV"><option value="">Otomatik (en iyisi)</option></select></label>
+  <label class="ck"><input type="checkbox" id="sKeep">Mikrofonu sürekli açık tut (izin bir kez sorulur; Bluetooth kulaklıkta sesi bozabilir)</label>
+  <label class="ck"><input type="checkbox" id="sAuto">Otomatik akış (geçince sonraki cümleyi okut)</label>
+  <label class="ck"><input type="checkbox" id="sHide">Türkçe çeviriyi gizle</label>
+  <p style="margin:14px 0 0"><button class="b danger" id="reset">İlerlemeyi sıfırla</button></p>
+ </section>
+</div>
+
+<section class="panel" style="margin-top:24px">
+ <h2>Nasıl çalışır?</h2>
+ <ol class="steps">
+  <li><b>Dinle:</b> Cümleyi model sesten dinle. Gerekirse yavaş dinle.</li>
+  <li><b>Gölgele:</b> Mikrofona bas ve aynı vurgu, ritim ve tonla hemen söyle. Susunca kayıt kendiliğinden biter.</li>
+  <li><b>Puan:</b> 100 üzerinden puan gelir. Kelimeler yeşil (doğru), sarı (yakın) ya da kırmızı (anlaşılmadı) olur. 50'nin altında aynı cümleyi tekrar edersin.</li>
+ </ol>
+ <p class="h" style="margin-top:10px">Puan, konuşma tanıma sisteminin seni ne kadar doğru anladığına (anlaşılırlık) dayanır; ses birimi düzeyinde bir aksan analizi değildir. Mikrofon için Chrome veya Claude masaüstü uygulaması önerilir.</p>
+</section>
+</main>
+
+<script>
+{
+const RAW=`# Selamlaşma ve tanışma
+Hello, how are you?|Merhaba, nasılsın?
+I'm fine, thank you. And you?|İyiyim, teşekkürler. Ya sen?
+Good morning!|Günaydın!
+Good afternoon.|İyi günler (öğleden sonra).
+Good evening.|İyi akşamlar.
+Good night.|İyi geceler.
+Nice to meet you.|Tanıştığıma memnun oldum.
+Nice to meet you too.|Ben de memnun oldum.
+What's your name?|Adın ne?
+My name is Alex.|Benim adım Alex.
+Where are you from?|Nerelisin?
+I'm from Turkey.|Türkiyeliyim.
+How old are you?|Kaç yaşındasın?
+What do you do?|Ne iş yapıyorsun?
+Long time no see.|Görüşmeyeli uzun zaman oldu.
+How have you been?|Bu aralar nasılsın?
+What's new?|Ne var ne yok?
+Not much.|Pek bir şey yok.
+See you later.|Sonra görüşürüz.
+See you tomorrow.|Yarın görüşürüz.
+Take care.|Kendine iyi bak.
+Have a nice day.|İyi günler dilerim.
+Goodbye.|Hoşça kal.
+Let me introduce my friend.|Arkadaşımı tanıştırayım.
+It was nice talking to you.|Seninle konuşmak güzeldi.
+# Nezaket ve temel ifadeler
+Thank you very much.|Çok teşekkür ederim.
+You're welcome.|Rica ederim.
+Excuse me.|Affedersiniz.
+I'm sorry.|Özür dilerim.
+No problem.|Sorun değil.
+Yes, of course.|Evet, tabii ki.
+No, thank you.|Hayır, teşekkürler.
+I don't know.|Bilmiyorum.
+I don't understand.|Anlamıyorum.
+Could you repeat that, please?|Tekrar eder misiniz, lütfen?
+Could you speak more slowly?|Daha yavaş konuşabilir misiniz?
+What does this mean?|Bu ne anlama geliyor?
+How do you say this in English?|Bunu İngilizcede nasıl söylersin?
+Do you speak English?|İngilizce konuşuyor musunuz?
+I speak a little English.|Biraz İngilizce konuşuyorum.
+I'm learning English.|İngilizce öğreniyorum.
+Can you help me?|Bana yardım edebilir misin?
+That's very kind of you.|Çok naziksiniz.
+Don't worry about it.|Hiç dert etme.
+It doesn't matter.|Önemli değil.
+After you.|Önce siz buyurun.
+Bless you.|Çok yaşa.
+Congratulations!|Tebrikler!
+Good luck!|İyi şanslar!
+Please wait here.|Lütfen burada bekleyin.
+# Günlük rutin
+I wake up at seven o'clock.|Saat yedide uyanırım.
+I take a shower every morning.|Her sabah duş alırım.
+I brush my teeth.|Dişlerimi fırçalarım.
+I get dressed.|Giyinirim.
+I have breakfast at home.|Kahvaltıyı evde yaparım.
+I usually drink coffee in the morning.|Sabahları genellikle kahve içerim.
+I go to work by bus.|İşe otobüsle giderim.
+I start work at nine.|İşe dokuzda başlarım.
+I have lunch at noon.|Öğle yemeğini öğlen yerim.
+I get home at six.|Altıda eve varırım.
+I cook dinner in the evening.|Akşamları yemek pişiririm.
+I watch TV after dinner.|Akşam yemeğinden sonra televizyon izlerim.
+I read a book before bed.|Yatmadan önce kitap okurum.
+I go to bed at eleven.|On birde yatarım.
+I'm very tired today.|Bugün çok yorgunum.
+I need to do the laundry.|Çamaşır yıkamam gerekiyor.
+I clean my room on Saturdays.|Cumartesileri odamı temizlerim.
+I walk the dog every evening.|Her akşam köpeği gezdiririm.
+I always forget my keys.|Anahtarlarımı hep unutuyorum.
+I'm running late.|Geç kalıyorum.
+I overslept this morning.|Bu sabah uyuyakaldım.
+I have a busy day today.|Bugün yoğun bir günüm var.
+I usually stay at home on Sundays.|Pazarları genellikle evde kalırım.
+I need to go shopping.|Alışverişe gitmem lazım.
+It's time to go home.|Eve gitme vakti.
+# Ev ve aile
+I live with my family.|Ailemle yaşıyorum.
+I have two brothers.|İki erkek kardeşim var.
+I have one sister.|Bir kız kardeşim var.
+My parents live in Ankara.|Annemle babam Ankara'da yaşıyor.
+Are you married?|Evli misin?
+I have two children.|İki çocuğum var.
+My son is ten years old.|Oğlum on yaşında.
+My daughter goes to school.|Kızım okula gidiyor.
+This is my mother.|Bu benim annem.
+My father is a teacher.|Babam öğretmen.
+We live in an apartment.|Bir apartman dairesinde oturuyoruz.
+Our house has three bedrooms.|Evimizde üç yatak odası var.
+Make yourself at home.|Kendi evin gibi rahat ol.
+Come in, please.|Buyurun, içeri gelin.
+Dinner is ready.|Yemek hazır.
+Can you set the table?|Sofrayı kurar mısın?
+Please close the door.|Lütfen kapıyı kapat.
+Turn off the lights.|Işıkları kapat.
+Where is the remote control?|Kumanda nerede?
+I'm home!|Ben geldim!
+We visit my grandparents every month.|Her ay büyükannemleri ziyaret ederiz.
+My family is very important to me.|Ailem benim için çok önemli.
+We had a family dinner last night.|Dün akşam aile yemeği yedik.
+My brother is older than me.|Ağabeyim benden büyük.
+I miss my family.|Ailemi özlüyorum.
+# Yemek ve restoran
+I'm hungry.|Acıktım.
+I'm thirsty.|Susadım.
+What would you like to eat?|Ne yemek istersin?
+A table for two, please.|İki kişilik bir masa, lütfen.
+Can I see the menu, please?|Menüyü görebilir miyim, lütfen?
+What do you recommend?|Ne tavsiye edersiniz?
+I'd like a cup of tea.|Bir fincan çay istiyorum.
+I'll have the chicken, please.|Ben tavuk alayım, lütfen.
+Can I have some water?|Biraz su alabilir miyim?
+Is this spicy?|Bu acı mı?
+I'm a vegetarian.|Vejetaryenim.
+I don't eat meat.|Et yemem.
+This is delicious.|Bu çok lezzetli.
+Could we have the bill, please?|Hesabı alabilir miyiz, lütfen?
+Can I pay by card?|Kartla ödeyebilir miyim?
+Keep the change.|Üstü kalsın.
+Let's grab something to eat.|Bir şeyler yiyelim.
+What's for dinner?|Akşam yemeğinde ne var?
+I'm full, thank you.|Doydum, teşekkürler.
+Would you like some more?|Biraz daha ister misin?
+Enjoy your meal.|Afiyet olsun.
+I'd like to order now.|Şimdi sipariş vermek istiyorum.
+Is service included?|Servis ücreti dahil mi?
+Can I get this to go?|Bunu paket alabilir miyim?
+Breakfast is the most important meal.|Kahvaltı en önemli öğündür.
+# Alışveriş
+How much is this?|Bu ne kadar?
+How much does it cost?|Fiyatı ne kadar?
+That's too expensive.|Bu çok pahalı.
+Do you have anything cheaper?|Daha ucuz bir şeyiniz var mı?
+I'm just looking, thanks.|Sadece bakıyorum, teşekkürler.
+Can I try this on?|Bunu deneyebilir miyim?
+Where is the fitting room?|Deneme kabini nerede?
+Do you have this in a larger size?|Bunun daha büyük bedeni var mı?
+Do you have it in blue?|Mavisi var mı?
+It doesn't fit me.|Bana olmadı.
+I'll take it.|Bunu alıyorum.
+Can I pay in cash?|Nakit ödeyebilir miyim?
+Do you accept credit cards?|Kredi kartı kabul ediyor musunuz?
+Can I have a receipt, please?|Fiş alabilir miyim, lütfen?
+Is there a discount?|İndirim var mı?
+I'd like to return this.|Bunu iade etmek istiyorum.
+Can I exchange this?|Bunu değiştirebilir miyim?
+Where can I buy a SIM card?|Nereden SIM kart alabilirim?
+What time do you close?|Saat kaçta kapatıyorsunuz?
+Do you need a bag?|Poşet ister misiniz?
+It's on sale.|İndirimde.
+I'm looking for a gift.|Bir hediye arıyorum.
+Could you wrap it, please?|Paketler misiniz, lütfen?
+Where is the nearest supermarket?|En yakın market nerede?
+I need to buy some bread.|Biraz ekmek almam lazım.
+# Yol tarifi ve ulaşım
+Where is the bathroom?|Tuvalet nerede?
+How do I get to the station?|İstasyona nasıl giderim?
+Is it far from here?|Buradan uzak mı?
+It's close to here.|Buraya yakın.
+Go straight ahead.|Dümdüz ilerleyin.
+Turn left at the corner.|Köşeden sola dönün.
+Turn right at the traffic lights.|Trafik ışıklarından sağa dönün.
+It's on your left.|Solunuzda.
+It's next to the bank.|Bankanın yanında.
+It's across the street.|Caddenin karşısında.
+I'm lost.|Kayboldum.
+Can you show me on the map?|Haritada gösterebilir misiniz?
+How long does it take to get there?|Oraya gitmek ne kadar sürer?
+It's about ten minutes on foot.|Yürüyerek yaklaşık on dakika.
+Where is the bus stop?|Otobüs durağı nerede?
+Which bus goes to the city center?|Hangi otobüs şehir merkezine gider?
+When does the next train leave?|Bir sonraki tren ne zaman kalkıyor?
+A one way ticket, please.|Tek yön bir bilet, lütfen.
+A return ticket, please.|Gidiş dönüş bir bilet, lütfen.
+Can you call me a taxi?|Bana bir taksi çağırabilir misiniz?
+Please take me to this address.|Lütfen beni bu adrese götürün.
+Stop here, please.|Burada durun, lütfen.
+The traffic is terrible today.|Bugün trafik berbat.
+I missed the bus.|Otobüsü kaçırdım.
+Is this seat taken?|Bu koltuk dolu mu?
+# Seyahat ve otel
+I have a reservation.|Rezervasyonum var.
+I'd like to book a room.|Bir oda ayırtmak istiyorum.
+Do you have any rooms available?|Boş odanız var mı?
+For how many nights?|Kaç gece için?
+Just one night.|Sadece bir gece.
+What time is check out?|Çıkış saati kaçta?
+Is breakfast included?|Kahvaltı dahil mi?
+Can I have the Wi-Fi password?|Wi-Fi şifresini alabilir miyim?
+The air conditioning doesn't work.|Klima çalışmıyor.
+Could I have an extra towel?|Fazladan bir havlu alabilir miyim?
+Can I leave my luggage here?|Bavulumu burada bırakabilir miyim?
+Where is the elevator?|Asansör nerede?
+Here is my passport.|İşte pasaportum.
+I'm here on vacation.|Tatil için buradayım.
+I'm here on business.|İş için buradayım.
+I'll stay for a week.|Bir hafta kalacağım.
+My flight was delayed.|Uçuşum ertelendi.
+Where is gate twelve?|On iki numaralı kapı nerede?
+I'd like a window seat.|Cam kenarı bir koltuk istiyorum.
+I lost my luggage.|Bagajımı kaybettim.
+What are the must see places here?|Burada mutlaka görülmesi gereken yerler neler?
+Can you take a photo of us?|Bizim bir fotoğrafımızı çekebilir misiniz?
+I'd like to rent a car.|Araba kiralamak istiyorum.
+Is it safe to walk here at night?|Geceleri burada yürümek güvenli mi?
+I'm really enjoying this trip.|Bu geziden gerçekten keyif alıyorum.
+# Zaman ve planlar
+What time is it?|Saat kaç?
+It's half past three.|Saat üç buçuk.
+It's a quarter to five.|Saat beşe çeyrek var.
+What day is it today?|Bugün günlerden ne?
+Today is Monday.|Bugün pazartesi.
+What's the date today?|Bugün ayın kaçı?
+Are you free tomorrow?|Yarın boş musun?
+What are you doing this weekend?|Bu hafta sonu ne yapıyorsun?
+Let's meet at six.|Altıda buluşalım.
+Where shall we meet?|Nerede buluşalım?
+I'll be there in ten minutes.|On dakikaya oradayım.
+Sorry, I'm late.|Kusura bakma, geç kaldım.
+I'm sorry, I can't make it.|Üzgünüm, gelemeyeceğim.
+Let's do it another time.|Başka bir zaman yapalım.
+How about next week?|Gelecek haftaya ne dersin?
+That works for me.|Bana uyar.
+I'm busy right now.|Şu an meşgulüm.
+I'll call you later.|Seni sonra ararım.
+Don't be late.|Geç kalma.
+We have plenty of time.|Bolca vaktimiz var.
+We don't have much time.|Çok vaktimiz yok.
+Hurry up!|Acele et!
+Wait a minute.|Bir dakika bekle.
+I'll be back soon.|Birazdan dönerim.
+See you at the weekend.|Hafta sonu görüşürüz.
+# Hava durumu
+What's the weather like today?|Bugün hava nasıl?
+It's sunny today.|Bugün hava güneşli.
+It's raining.|Yağmur yağıyor.
+It's very cold outside.|Dışarısı çok soğuk.
+It's really hot today.|Bugün gerçekten sıcak.
+It's windy.|Rüzgârlı.
+It's cloudy.|Hava bulutlu.
+It's snowing.|Kar yağıyor.
+It looks like it's going to rain.|Yağmur yağacak gibi görünüyor.
+Don't forget your umbrella.|Şemsiyeni unutma.
+What a beautiful day!|Ne güzel bir gün!
+The weather is terrible.|Hava berbat.
+It's getting colder.|Hava soğuyor.
+It's warm for this time of year.|Yılın bu zamanına göre hava ılık.
+What's the temperature today?|Bugün hava kaç derece?
+It's below zero.|Sıfırın altında.
+I love the spring.|İlkbaharı çok severim.
+Summer is my favorite season.|Yaz en sevdiğim mevsim.
+I hate the cold.|Soğuktan nefret ederim.
+The sun is shining.|Güneş parlıyor.
+It's foggy this morning.|Bu sabah sisli.
+There's a storm coming.|Bir fırtına geliyor.
+Put on your coat.|Montunu giy.
+It stopped raining.|Yağmur durdu.
+The forecast says it will be sunny.|Hava tahmini güneşli olacağını söylüyor.
+# İş ve ofis
+I work in an office.|Bir ofiste çalışıyorum.
+I'm a teacher.|Öğretmenim.
+I work from home.|Evden çalışıyorum.
+I have a meeting at ten.|Saat onda toplantım var.
+Can we schedule a meeting?|Bir toplantı ayarlayabilir miyiz?
+Let's get started.|Hadi başlayalım.
+Could you send me the file?|Dosyayı bana gönderebilir misin?
+I'll send you an email.|Sana bir e-posta göndereceğim.
+Please check your inbox.|Lütfen gelen kutunu kontrol et.
+I'm working on it.|Üzerinde çalışıyorum.
+When is the deadline?|Son teslim tarihi ne zaman?
+I'll finish it by Friday.|Cumaya kadar bitireceğim.
+I need more time.|Daha fazla zamana ihtiyacım var.
+Can you give me a hand?|Bana yardım eder misin?
+That's a good idea.|Bu iyi bir fikir.
+Let me think about it.|Bir düşüneyim.
+I'll get back to you.|Sana dönüş yapacağım.
+I agree with you.|Sana katılıyorum.
+I'm afraid I disagree.|Korkarım katılmıyorum.
+Do you have any questions?|Sorunuz var mı?
+Thank you for your time.|Zaman ayırdığınız için teşekkürler.
+I'm on a break.|Moladayım.
+I have a lot of work to do.|Yapacak çok işim var.
+I'm looking for a new job.|Yeni bir iş arıyorum.
+I've been working here for three years.|Üç yıldır burada çalışıyorum.
+# Okul ve öğrenme
+Can I ask a question?|Bir soru sorabilir miyim?
+What page are we on?|Kaçıncı sayfadayız?
+Open your books, please.|Kitaplarınızı açın, lütfen.
+Please listen carefully.|Lütfen dikkatle dinleyin.
+Repeat after me.|Benden sonra tekrar edin.
+How do you spell that?|Onu nasıl hecelersin?
+Could you write it on the board?|Tahtaya yazabilir misiniz?
+I have a question.|Bir sorum var.
+I finished my homework.|Ödevimi bitirdim.
+I forgot my homework.|Ödevimi unuttum.
+We have an exam tomorrow.|Yarın sınavımız var.
+I need to study tonight.|Bu gece ders çalışmam lazım.
+What's the answer?|Cevap ne?
+I think the answer is wrong.|Bence cevap yanlış.
+Is this correct?|Bu doğru mu?
+That's not right.|Bu doğru değil.
+Let's work in pairs.|Çiftler hâlinde çalışalım.
+Can I borrow your pen?|Kalemini ödünç alabilir miyim?
+I'm good at math.|Matematikte iyiyim.
+English is not difficult.|İngilizce zor değil.
+Practice makes perfect.|Pratik mükemmelleştirir.
+I learn something new every day.|Her gün yeni bir şey öğreniyorum.
+Don't be afraid to make mistakes.|Hata yapmaktan korkma.
+What's the difference between these two words?|Bu iki kelime arasındaki fark ne?
+Can you give me an example?|Bana bir örnek verebilir misin?
+# Telefon ve iletişim
+Hello, who's calling?|Alo, kim arıyor?
+Can I speak to Sarah, please?|Sarah ile konuşabilir miyim, lütfen?
+Hold on, please.|Hatta kalın, lütfen.
+She's not here right now.|Şu an burada değil.
+Can I take a message?|Mesaj bırakmak ister misiniz?
+Could you ask him to call me back?|Beni geri aramasını söyleyebilir misiniz?
+I'll call you back.|Seni geri arayacağım.
+Sorry, I missed your call.|Kusura bakma, aramanı kaçırdım.
+I can't hear you very well.|Seni pek iyi duyamıyorum.
+The line is bad.|Hat kötü.
+My battery is low.|Şarjım az.
+What's your phone number?|Telefon numaran ne?
+Send me a message.|Bana bir mesaj gönder.
+I'll text you later.|Sana sonra mesaj atarım.
+Did you get my email?|E-postamı aldın mı?
+I haven't received it yet.|Henüz almadım.
+Let's keep in touch.|İletişimde kalalım.
+Can you hear me now?|Şimdi duyabiliyor musun?
+You're on mute.|Sesin kapalı.
+Can you share your screen?|Ekranını paylaşabilir misin?
+I'll send you the link.|Sana bağlantıyı göndereceğim.
+Sorry, wrong number.|Pardon, yanlış numara.
+Thanks for calling.|Aradığınız için teşekkürler.
+Talk to you soon.|Yakında konuşuruz.
+Call me when you get home.|Eve varınca beni ara.
+# Sağlık
+I don't feel well.|Kendimi iyi hissetmiyorum.
+I have a headache.|Başım ağrıyor.
+I have a cold.|Soğuk algınlığım var.
+I have a fever.|Ateşim var.
+My stomach hurts.|Midem ağrıyor.
+I have a sore throat.|Boğazım ağrıyor.
+I need to see a doctor.|Doktora görünmem gerekiyor.
+Where is the nearest pharmacy?|En yakın eczane nerede?
+I'd like to make an appointment.|Randevu almak istiyorum.
+How long have you felt like this?|Ne zamandır böyle hissediyorsun?
+Take this medicine twice a day.|Bu ilacı günde iki kez al.
+I'm allergic to nuts.|Kuruyemişe alerjim var.
+Call an ambulance!|Ambulans çağırın!
+I hurt my leg.|Bacağımı incittim.
+I feel dizzy.|Başım dönüyor.
+I couldn't sleep last night.|Dün gece uyuyamadım.
+Get some rest.|Biraz dinlen.
+I hope you feel better soon.|Umarım yakında iyileşirsin.
+I'm feeling much better now.|Şimdi çok daha iyiyim.
+I go to the gym three times a week.|Haftada üç kez spor salonuna giderim.
+You should drink more water.|Daha fazla su içmelisin.
+I'm trying to eat healthy.|Sağlıklı beslenmeye çalışıyorum.
+I need some fresh air.|Biraz temiz havaya ihtiyacım var.
+Are you okay?|İyi misin?
+It's nothing serious.|Ciddi bir şey değil.
+# Duygular
+I'm so happy.|Çok mutluyum.
+I'm a little sad today.|Bugün biraz üzgünüm.
+I'm really excited!|Çok heyecanlıyım!
+I'm bored.|Sıkıldım.
+I'm nervous about the interview.|Mülakat yüzünden gerginim.
+I'm worried about you.|Senin için endişeleniyorum.
+I'm angry.|Kızgınım.
+I'm scared.|Korkuyorum.
+I'm proud of you.|Seninle gurur duyuyorum.
+I'm so glad to hear that.|Bunu duyduğuma çok sevindim.
+I'm sorry to hear that.|Bunu duyduğuma üzüldüm.
+That makes me happy.|Bu beni mutlu ediyor.
+I feel much better now.|Kendimi şimdi çok daha iyi hissediyorum.
+Don't be sad.|Üzülme.
+Calm down.|Sakin ol.
+Cheer up!|Neşelen!
+I'm in a good mood today.|Bugün keyfim yerinde.
+I'm not in the mood.|Hiç havamda değilim.
+I'm surprised.|Şaşırdım.
+I can't believe it!|İnanamıyorum!
+I'm so relieved.|Çok rahatladım.
+I'm confused.|Kafam karıştı.
+I'm grateful for your help.|Yardımın için minnettarım.
+I love you.|Seni seviyorum.
+You made my day.|Günümü güzelleştirdin.
+# Görüş bildirme
+I think so.|Sanırım öyle.
+I don't think so.|Sanmıyorum.
+In my opinion, it's a good idea.|Bence bu iyi bir fikir.
+What do you think?|Sen ne düşünüyorsun?
+I totally agree.|Tamamen katılıyorum.
+You're right.|Haklısın.
+That's not true.|Bu doğru değil.
+I'm not sure.|Emin değilim.
+It depends.|Duruma bağlı.
+I prefer tea to coffee.|Çayı kahveye tercih ederim.
+I like it a lot.|Çok beğeniyorum.
+I don't like it.|Beğenmiyorum.
+It's not my cup of tea.|Pek bana göre değil.
+That sounds great.|Kulağa harika geliyor.
+That makes sense.|Mantıklı.
+I see what you mean.|Ne demek istediğini anlıyorum.
+I'm not sure about that.|Bundan pek emin değilim.
+That's a good point.|İyi bir noktaya değindin.
+Maybe you're right.|Belki haklısın.
+I have no idea.|Hiçbir fikrim yok.
+It's worth a try.|Denemeye değer.
+It's up to you.|Sana kalmış.
+To be honest, I'm not interested.|Açıkçası ilgilenmiyorum.
+I changed my mind.|Fikrimi değiştirdim.
+Let's agree to disagree.|Farklı düşündüğümüzü kabul edelim.
+# Rica ve yardım
+Could you do me a favor?|Bana bir iyilik yapar mısın?
+Can I borrow your phone?|Telefonunu ödünç alabilir miyim?
+Would you mind opening the window?|Pencereyi açar mısınız?
+Can you pass me the salt?|Tuzu uzatır mısın?
+Could you help me carry this?|Bunu taşımama yardım eder misin?
+Can I use your bathroom?|Tuvaletinizi kullanabilir miyim?
+Let me help you.|Sana yardım edeyim.
+Do you need any help?|Yardıma ihtiyacın var mı?
+I can do it myself.|Kendim yapabilirim.
+Can you wait for me?|Beni bekleyebilir misin?
+Please be quiet.|Lütfen sessiz olun.
+Could you turn down the music?|Müziğin sesini kısar mısın?
+Can you explain that again?|Bunu tekrar açıklayabilir misin?
+May I come in?|Girebilir miyim?
+May I sit here?|Buraya oturabilir miyim?
+Can you lend me some money?|Bana biraz borç verebilir misin?
+Please call me back.|Lütfen beni geri ara.
+Can you keep an eye on my bag?|Çantama göz kulak olur musun?
+Can you pick me up at the airport?|Beni havalimanından alabilir misin?
+Please let me know.|Lütfen bana haber ver.
+I need your advice.|Tavsiyene ihtiyacım var.
+What should I do?|Ne yapmalıyım?
+Help!|İmdat!
+Thanks for your help.|Yardımın için teşekkürler.
+I really appreciate it.|Gerçekten minnettarım.
+# Soru kalıpları
+What is this?|Bu ne?
+Who is that?|O kim?
+Where are you going?|Nereye gidiyorsun?
+Why are you laughing?|Neden gülüyorsun?
+When is your birthday?|Doğum günün ne zaman?
+How was your day?|Günün nasıl geçti?
+What happened?|Ne oldu?
+What's wrong?|Sorun ne?
+Which one do you want?|Hangisini istiyorsun?
+How many people are coming?|Kaç kişi geliyor?
+How much time do we have?|Ne kadar vaktimiz var?
+How often do you exercise?|Ne sıklıkla spor yaparsın?
+Have you ever been to London?|Hiç Londra'ya gittin mi?
+Do you like music?|Müzik sever misin?
+Did you sleep well?|İyi uyudun mu?
+Are you ready?|Hazır mısın?
+Is everything okay?|Her şey yolunda mı?
+Can you swim?|Yüzebilir misin?
+What are you looking for?|Ne arıyorsun?
+What are you talking about?|Neden bahsediyorsun?
+Where do you live?|Nerede yaşıyorsun?
+How long have you lived here?|Ne zamandır burada yaşıyorsun?
+What's your favorite food?|En sevdiğin yemek ne?
+Whose bag is this?|Bu kimin çantası?
+What do you mean?|Ne demek istiyorsun?
+# Boş zaman ve hobiler
+What do you do in your free time?|Boş zamanlarında ne yaparsın?
+I like reading books.|Kitap okumayı severim.
+I love listening to music.|Müzik dinlemeyi çok severim.
+I play football on weekends.|Hafta sonları futbol oynarım.
+Do you want to watch a movie?|Film izlemek ister misin?
+Let's go for a walk.|Yürüyüşe çıkalım.
+I enjoy cooking.|Yemek yapmaktan hoşlanırım.
+I'm learning to play the guitar.|Gitar çalmayı öğreniyorum.
+I go swimming every Sunday.|Her pazar yüzmeye giderim.
+Have you seen this movie?|Bu filmi izledin mi?
+Who is your favorite singer?|En sevdiğin şarkıcı kim?
+I'm a big fan of basketball.|Büyük bir basketbol hayranıyım.
+Let's go to the beach.|Plaja gidelim.
+I like taking photos.|Fotoğraf çekmeyi severim.
+I spend a lot of time online.|İnternette çok zaman geçiriyorum.
+I'm reading a great book right now.|Şu an harika bir kitap okuyorum.
+Do you play any sports?|Herhangi bir spor yapıyor musun?
+Let's play a game.|Bir oyun oynayalım.
+We had a great time.|Çok güzel vakit geçirdik.
+I'd love to come.|Gelmeyi çok isterim.
+Are you coming to the party?|Partiye geliyor musun?
+Let's go out tonight.|Bu akşam dışarı çıkalım.
+I prefer staying at home.|Evde kalmayı tercih ederim.
+I'm into painting these days.|Bu aralar resme merak sardım.
+That was so much fun!|Çok eğlenceliydi!
+# Sohbet kalıpları
+Really?|Gerçekten mi?
+Are you serious?|Ciddi misin?
+That's amazing!|Bu harika!
+That's too bad.|Çok kötü.
+No way!|Olamaz!
+Sounds good.|Kulağa iyi geliyor.
+I see.|Anlıyorum.
+Me too.|Ben de.
+Me neither.|Ben de değil.
+Of course.|Elbette.
+Why not?|Neden olmasın?
+Never mind.|Boş ver.
+Just kidding.|Şaka yapıyorum.
+Let me see.|Bir bakayım.
+By the way, did you call your mother?|Bu arada, anneni aradın mı?
+Anyway, let's move on.|Neyse, devam edelim.
+What a surprise!|Ne sürpriz!
+I'm on my way.|Yoldayım.
+It's not a big deal.|Büyütecek bir şey değil.
+Take it easy.|Kafana takma.
+You're kidding!|Şaka yapıyorsun!
+That's exactly what I meant.|Tam olarak bunu kastettim.
+Fair enough.|Makul, haklısın.
+Let's call it a day.|Bugünlük bu kadar yeter.
+Better late than never.|Geç olsun, güç olmasın.`;
+
+const S=[],CATS=[];
+RAW.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l[0]==='#'){CATS.push({n:l.slice(1).trim(),ids:[]});return}
+ const [en,tr]=l.split('|');const c=CATS[CATS.length-1];c.ids.push(S.length);S.push({en,tr,c:CATS.length-1})});
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?Object.assign(Array.isArray(d)?[]:typeof d==='object'?{...d}:d,JSON.parse(v)):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let set=load('gx-set',{cat:'all',ord:'seq',rate:0.9,th:50,need:1,voice:'buttery',auto:true,hide:false,bv:'',keep:false});
+let prog=load('gx-prog',{});
+let cur=+load('gx-cur',0)||0; if(cur<0||cur>=S.length)cur=0;
+let round=0,trShown=false;
+
+/* ---------- scoring ---------- */
+const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const n2w=n=>n<20?NUM[n]:n<100?TENS[Math.floor(n/10)]+(n%10?' '+NUM[n%10]:''):String(n);
+const HOMO={too:'to',two:'to',four:'for',their:'there',write:'right',hear:'here',buy:'by',bye:'by',sea:'see',no:'know',knew:'new',won:'one',weight:'wait',meat:'meet',hour:'our',ate:'eight',ok:'okay',wifi:'wi fi',whose:'who is',im:'i am',dont:'do not',cant:'can not',its:'it is',thats:'that is',whats:'what is',ill:'i will',id:'i would',ive:'i have',youre:'you are',lets:'let us',cannot:'can not',oclock:''};
+function norm(s){
+ s=s.toLowerCase().replace(/[’‘`]/g,"'").replace(/(\d+):00/g,'$1').replace(/-/g,' ');
+ s=s.replace(/\bcan't\b/g,'can not').replace(/\bwon't\b/g,'will not').replace(/n't\b/g,' not').replace(/'re\b/g,' are').replace(/'m\b/g,' am')
+  .replace(/'ll\b/g,' will').replace(/'ve\b/g,' have').replace(/'d\b/g,' would').replace(/\blet's\b/g,'let us')
+  .replace(/\b(it|that|what|he|she|there|where|who|here|how|everything|nothing)'s\b/g,'$1 is');
+ s=s.replace(/\d+/g,m=>' '+n2w(+m)+' ').replace(/'/g,'').replace(/[^a-z0-9 ]+/g,' ');
+ return s.split(/\s+/).filter(Boolean).flatMap(w=>(w in HOMO?HOMO[w]:w).split(' ')).filter(Boolean);
+}
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const sim=(a,b)=>a===b?1:1-lev(a,b)/Math.max(a.length,b.length);
+function compare(target,heard){
+ const toks=target.split(' '),own=[],A=[];
+ toks.forEach((t,i)=>norm(t).forEach(w=>{A.push(w);own.push(i)}));
+ const B=norm(heard),n=A.length,m=B.length;
+ const D=[...Array(n+1)].map(()=>new Array(m+1).fill(0));
+ for(let i=1;i<=n;i++)D[i][0]=i;for(let j=1;j<=m;j++)D[0][j]=j*.5;
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+.5,D[i-1][j-1]+1-sim(A[i-1],B[j-1]));
+ const ws=new Array(n).fill(0);let i=n,j=m,extra=0;
+ while(i>0||j>0){
+  if(i>0&&j>0&&Math.abs(D[i][j]-(D[i-1][j-1]+1-sim(A[i-1],B[j-1])))<1e-9){const s=sim(A[i-1],B[j-1]);ws[i-1]=s>=.5?s:0;i--;j--}
+  else if(i>0&&Math.abs(D[i][j]-(D[i-1][j]+1))<1e-9){ws[i-1]=0;i--}
+  else{extra++;j--}
+ }
+ const sum=ws.reduce((a,b)=>a+b,0),pen=Math.min(extra,n)*.25/n;
+ const score=Math.max(0,Math.min(100,Math.round(100*(sum/n-pen))));
+ const tok=toks.map(()=>1);ws.forEach((w,k)=>{tok[own[k]]=Math.min(tok[own[k]],w)});
+ return{score,tok,toks};
+}
+
+/* ---------- speech ---------- */
+let tts=null,dict=null,rec=null,listening=false,pending=false,finalTxt='',partial='',silT=0,maxT=0;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let VO=[];
+function rankV(v){let r=0;const n=v.name;if(/natural|neural|online/i.test(n))r+=6;if(/google/i.test(n))r+=5;if(/samantha|aria|jenny|guy|ava|allison|daniel|karen|serena|libby|sonia|ryan/i.test(n))r+=3;
+ if(/^en[-_]US/i.test(v.lang))r+=2;else if(/^en[-_]GB/i.test(v.lang))r+=1;if(!v.localService)r+=1;if(/espeak|compact|novelty|whisper|bad news|bells|zarvox|trinoids|albert|jester|bubbles|cellos|organ|boing/i.test(n))r-=10;return r}
+function loadVoices(){try{VO=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>rankV(b)-rankV(a))}catch(e){VO=[]}
+ const sel=$('sBV');if(!sel)return;sel.innerHTML='<option value="">Otomatik (en iyisi'+(VO[0]?': '+esc(VO[0].name):'')+')</option>'+VO.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} — ${esc(v.lang)}</option>`).join('');sel.value=set.bv||''}
+if('speechSynthesis' in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}}
+function speak(rate){
+ const t=S[cur].en,r=Math.max(.7,Math.min(1.5,rate));
+ if(rec&&recOn&&!capturing&&!set.keep){try{rec.abort()}catch(e){}}
+ if(tts){tts.speak(t,{rate:r,language:'en',voice:set.voice}).catch(()=>{});return}
+ if('speechSynthesis' in window){try{speechSynthesis.cancel();if(!VO.length)loadVoices();const u=new SpeechSynthesisUtterance(t);
+  const v=VO.find(v=>v.name===set.bv)||VO[0];if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=r;u.pitch=1;u.volume=1;
+  setTimeout(()=>speechSynthesis.speak(u),60)}catch(e){note('Bu görünümde sesli okuma çalışmadı.',1)}}
+ else note('Bu tarayıcı sesli okumayı desteklemiyor.',1);
+}
+function micUI(){$('mic').classList.toggle('on',listening);$('micT').textContent=listening?'Bitir':'Söyle'}
+let engine='';
+function showHeard(){const t=(finalTxt+' '+partial).trim();$('heard').innerHTML='<small>Duyulan</small>'+(t?esc(t):'<i>Dinliyorum…</i>')}
+function arm(){clearTimeout(silT);silT=setTimeout(stopL,1500)}
+/* Tarayıcı yolu: tek bir sürekli tanıma oturumu açık tutulur; böylece izin sorusu sayfa başına bir kez gelir */
+let capturing=false,recOn=false;
+function ensureRec(){
+ if(rec)return;rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
+ rec.onresult=e=>{if(!capturing)return;let f='',p='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)f+=r[0].transcript;else p+=r[0].transcript}
+  if(f)finalTxt=(finalTxt+' '+f).trim();partial=p;showHeard();arm()};
+ rec.onerror=e=>{const c=e.error||'bilinmeyen';if(c==='no-speech'||c==='aborted')return;
+  if(capturing){pending=false;capturing=false;listening=false;micUI()}
+  note(/not-allowed|service-not-allowed/.test(c)?'Tarayıcı mikrofonu engelledi ('+c+'). Adres çubuğundaki kilit simgesinden mikrofona “İzin ver” de ve sayfayı yenile.':c==='network'?'Konuşma tanıma için internet bağlantısı gerekiyor (network).':'Konuşma tanıma hatası: '+c,1)};
+ rec.onend=()=>{recOn=false;if(capturing){capturing=false;listening=false;micUI();finish()}};
+}
+function startL(){
+ if(listening){stopL();return}
+ finalTxt='';partial='';pending=true;
+ if(dict){
+  try{tts&&tts.stop()}catch(e){}
+  let pr;try{pr=dict.start()}catch(e){pr=Promise.reject(e)}
+  Promise.resolve(pr).catch(e=>{const c=(e&&(e.code||e.reason||e.message))||String(e);pending=false;listening=false;micUI();
+   note(c==='not_granted'?'Mikrofon izni reddedildi (not_granted). Adres çubuğundaki kilit/kamera simgesinden mikrofona izin ver, sayfayı yenile.':c==='dismissed'?'İzin penceresi kapatıldı. Söyle’ye tekrar bas ve “İzin ver”i seç.':'Mikrofon başlatılamadı: '+c,1)});
+  listening=true;
+ }else if(SR){
+  try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}
+  ensureRec();capturing=true;listening=true;
+  if(!recOn){try{rec.start();recOn=true}catch(e){if(!/already/i.test(String(e&&e.message))){pending=false;capturing=false;listening=false;micUI();note('Mikrofon başlatılamadı.',1);return}recOn=true}}
+ }else{pending=false;note('Bu görünümde konuşma tanıma yok. Chrome’da veya Claude masaüstü uygulamasında aç.',1);return}
+ micUI();showHeard();clearTimeout(maxT);maxT=setTimeout(stopL,12000);
+}
+function stopL(){
+ clearTimeout(silT);clearTimeout(maxT);
+ if(dict&&listening){try{Promise.resolve(dict.stop()).then(finish,finish)}catch(e){finish()}}else if(rec&&listening){capturing=false;listening=false;micUI();if(!set.keep){try{rec.stop()}catch(e){}}setTimeout(finish,350)}else finish();
+}
+function finish(){
+ listening=false;micUI();clearTimeout(silT);clearTimeout(maxT);
+ if(!pending)return;pending=false;
+ const heard=(finalTxt+' '+partial).trim();
+ if(!heard){$('heard').innerHTML='<small>Duyulan</small><i>Ses algılanamadı. Mikrofona yakın, net bir sesle tekrar dene.</i>';return}
+ grade(heard);
+}
+
+/* ---------- flow ---------- */
+function pool(){return set.cat==='all'?S.map((_,i)=>i):CATS[+set.cat].ids}
+function go(i,play){cur=i;round=0;trShown=false;save('gx-cur',cur);render();resetDial();if(play)setTimeout(()=>speak(set.rate),250)}
+function next(play){
+ const P=pool();let c;
+ if(set.ord==='rnd'){c=P[Math.floor(Math.random()*P.length)];if(c===cur&&P.length>1)c=P[(P.indexOf(c)+1)%P.length]}
+ else if(set.ord==='weak'){const k=P.indexOf(cur);const W=[...P.slice(k+1),...P.slice(0,k+1)].filter(i=>!prog[i]||prog[i].b<set.th);c=W.find(i=>i!==cur);
+  if(c===undefined){note('Bu bölümde zayıf cümle kalmadı. Harika!');c=P[(k+1)%P.length]}}
+ else{const k=P.indexOf(cur);c=P[(k+1)%P.length]}
+ go(c,play);
+}
+function prev(){const P=pool(),k=P.indexOf(cur);go(P[(k-1+P.length)%P.length])}
+function grade(heard){
+ const r=compare(S[cur].en,heard),sc=r.score;
+ const p=prog[cur]||{b:0,a:0,p:0};p.a++;p.b=Math.max(p.b,sc);p.l=sc;if(sc>=set.th)p.p++;prog[cur]=p;save('gx-prog',prog);
+ $('heard').innerHTML='<small>Duyulan</small>'+esc(heard);
+ $('sent').innerHTML=r.toks.map((t,i)=>`<span class="w ${r.tok[i]===1?'ok':r.tok[i]>=.5?'mid':'bad'}">${esc(t)}</span>`).join(' ');
+ setDial(sc);
+ const v=$('verdict');
+ if(sc<set.th){round=0;v.textContent=`${set.th}'nin altında. Kırmızı kelimelere dikkat et ve tekrar söyle.`;v.style.color='var(--bad)';
+  if(set.auto)setTimeout(()=>speak(Math.max(.7,set.rate-.1)),900)}
+ else{round++;
+  if(round>=set.need){v.textContent=sc>=90?'Mükemmel! Sonraki cümle.':sc>=75?'Çok iyi! Sonraki cümle.':'Geçtin! Sonraki cümle.';v.style.color='var(--ok)';
+   if(set.auto)setTimeout(()=>next(true),1600)}
+  else{v.textContent=`Güzel! ${round}/${set.need} — bir kez daha söyle.`;v.style.color='var(--ok)';if(set.auto)setTimeout(()=>speak(set.rate),900)}}
+ reps();stats();mapPaint();bestLine();
+}
+function setDial(s){const C=326.7;$('arc').style.strokeDashoffset=C*(1-s/100);$('arc').style.stroke=s<50?'var(--bad)':s<80?'var(--mid)':'var(--ok)';$('num').textContent=s}
+function resetDial(){$('arc').style.strokeDashoffset=326.7;$('num').textContent='–';$('verdict').textContent='Önce dinle, sonra söyle.';$('verdict').style.color='';
+ $('heard').innerHTML='<small>Duyulan</small><i>Mikrofona basıp cümleyi söyle.</i>'}
+function reps(){$('reps').innerHTML=set.need>1?Array.from({length:set.need},(_,i)=>`<i class="${i<round?'on':''}"></i>`).join(''):''}
+function bestLine(){const p=prog[cur];$('best').textContent=p?`En iyi: ${p.b} · ${p.a} deneme`:'Yeni cümle'}
+function note(t,w){const n=$('note');n.textContent=t;n.classList.toggle('warn',!!w)}
+function render(){
+ const s=S[cur];$('cat').textContent=CATS[s.c].n;
+ const P=pool();$('pos').textContent=`${P.indexOf(cur)+1} / ${P.length}`+(set.cat==='all'?'':` · genel #${cur+1}`);
+ $('sent').innerHTML=s.en.split(' ').map(t=>`<span class="w">${esc(t)}</span>`).join(' ');
+ $('tr').textContent=s.tr;$('tr').classList.toggle('hid',set.hide&&!trShown);
+ bestLine();reps();mapPaint();
+}
+function stats(){
+ const ks=Object.keys(prog),pass=ks.filter(k=>prog[k].b>=set.th).length,att=ks.reduce((a,k)=>a+prog[k].a,0);
+ const avg=ks.length?Math.round(ks.reduce((a,k)=>a+prog[k].b,0)/ks.length):0;
+ $('stats').innerHTML=[[`${ks.length}/${S.length}`,'denenen'],[pass,'geçilen'],[ks.length?avg:'–','ort. en iyi puan'],[att,'toplam deneme']]
+  .map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+function mapBuild(){$('map').innerHTML=CATS.map((c,ci)=>`<div class="cat"><div class="l"><span>${esc(c.n)}</span><span id="cc${ci}"></span></div><div class="cells">${c.ids.map(i=>`<button class="c" data-i="${i}" id="c${i}" aria-label="Cümle ${i+1}" tabindex="-1"></button>`).join('')}</div></div>`).join('')}
+function mapPaint(){
+ S.forEach((s,i)=>{const e=$('c'+i);if(!e)return;const p=prog[i];e.className='c'+(p?(p.b<50?' s1':p.b<80?' s2':' s3'):'')+(i===cur?' cur':'');e.title=s.en+(p?` — en iyi ${p.b}`:'')});
+ CATS.forEach((c,ci)=>{$('cc'+ci).textContent=`${c.ids.filter(i=>prog[i]&&prog[i].b>=set.th).length}/${c.ids.length}`});
+}
+
+/* ---------- settings ---------- */
+$('sCat').innerHTML=`<option value="all">Tümü (${S.length} cümle)</option>`+CATS.map((c,i)=>`<option value="${i}">${esc(c.n)} (${c.ids.length})</option>`).join('');
+const bind=()=>{$('sCat').value=set.cat;$('sOrd').value=set.ord;$('sRate').value=set.rate;$('rateV').textContent=(+set.rate).toFixed(2)+'×';$('sTh').value=set.th;$('sNeed').value=set.need;$('sVoice').value=set.voice;$('sAuto').checked=set.auto;$('sHide').checked=set.hide;$('sKeep').checked=!!set.keep;if(VO.length)$('sBV').value=set.bv||''};
+const upd=()=>{set={cat:$('sCat').value,ord:$('sOrd').value,rate:+$('sRate').value,th:Math.max(30,Math.min(95,+$('sTh').value||50)),need:+$('sNeed').value,voice:$('sVoice').value,auto:$('sAuto').checked,hide:$('sHide').checked,bv:$('sBV').value,keep:$('sKeep').checked};save('gx-set',set);bind();stats()};
+['sOrd','sRate','sTh','sNeed','sVoice','sAuto','sHide','sBV','sKeep'].forEach(id=>$(id).addEventListener('change',()=>{upd();render()}));
+$('sRate').addEventListener('input',()=>{$('rateV').textContent=(+$('sRate').value).toFixed(2)+'×'});
+$('sCat').addEventListener('change',()=>{upd();const P=pool();if(!P.includes(cur))go(P[0]);else render()});
+$('tr').addEventListener('click',()=>{trShown=true;$('tr').classList.remove('hid')});
+let armed=false;$('reset').addEventListener('click',()=>{const b=$('reset');
+ if(!armed){armed=true;b.textContent='Emin misin? Tüm puanlar silinecek';setTimeout(()=>{armed=false;b.textContent='İlerlemeyi sıfırla'},4000);return}
+ prog={};save('gx-prog',prog);armed=false;b.textContent='İlerlemeyi sıfırla';stats();render();resetDial()});
+
+$('listen').addEventListener('click',()=>speak(set.rate));
+$('slow').addEventListener('click',()=>speak(.7));
+$('mic').addEventListener('click',startL);
+$('next').addEventListener('click',()=>next(false));
+$('prev').addEventListener('click',prev);
+$('map').addEventListener('click',e=>{const b=e.target.closest('.c');if(b)go(+b.dataset.i,false)});
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('select,input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.code==='Space'){e.preventDefault();startL()}
+ else if(e.key==='l'||e.key==='L'){speak(set.rate)}
+ else if(e.key==='s'||e.key==='S'){speak(.7)}
+ else if(e.key==='ArrowRight'){next(false)}
+ else if(e.key==='ArrowLeft'){prev()}
+});
+
+mapBuild();bind();stats();render();
+if(!pool().includes(cur))cur=pool()[0];
+
+(async()=>{
+ try{if(window.claude&&claude.use){
+  const [t,d]=await Promise.all([claude.use('tts'),claude.use('dictation')]);tts=t;dict=d;
+  if(dict){dict.onPartial(({text})=>{partial=text||'';showHeard();arm()});
+   dict.onFinal(({text})=>{finalTxt=(finalTxt+' '+(text||'')).trim();partial='';showHeard();arm()});
+   dict.onState(({state,reason})=>{if(state==='idle'&&reason&&/grant|denied|error|unavailable/i.test(reason))note('Mikrofon durdu: '+reason,1);if(state==='listening'){listening=true;micUI()}else if(state==='idle'&&listening){listening=false;micUI();if(pending)setTimeout(finish,50)}})}
+ }}catch(e){}
+ if(!tts)$('voiceF').style.display='none';else $('bvoiceF').style.display='none';
+ engine=dict?'Claude dikte':SR?'tarayıcı konuşma tanıma':'';
+ $('mic').disabled=false;micUI();
+ if(!engine){$('mic').disabled=true;$('micT').textContent='Mikrofon yok';note('Bu görünümde konuşma tanıma yok (Safari ve mobil uygulama desteklemiyor). Masaüstünde Chrome veya Edge ile aç.',1)}
+ else note('Mikrofon motoru: '+engine+'. Kısayollar: Boşluk söyle/durdur · L dinle · S yavaş · ← → cümle değiştir');
+})();
+}
+</script>
+</body>
+</html>
